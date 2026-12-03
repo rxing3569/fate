@@ -24,8 +24,8 @@ const learningPrerenderRoutes = [
 const articlePrerenderRoutes = readdirSync(
   new URL("./data/articles/", import.meta.url),
 )
-  .filter((fileName) => fileName.endsWith(".md"))
-  .map((fileName) => `/articles/${fileName.replace(/\.md$/, "")}/`);
+  .filter((fileName) => fileName.endsWith(".html"))
+  .map((fileName) => `/articles/${fileName.replace(/\.html$/, "")}/`);
 
 const publicSeoRoutes = [
   "/",
@@ -155,7 +155,7 @@ export default defineNuxtConfig({
         process.env.NUXT_PUBLIC_WS_ANALYZE_URL ||
         "ws://localhost:3000/ws/analyze",
       appName: process.env.NUXT_PUBLIC_APP_NAME || "紫微斗數",
-      appVersion: process.env.NUXT_PUBLIC_APP_VERSION || "3.1.0",
+      appVersion: process.env.NUXT_PUBLIC_APP_VERSION || "3.1.1",
       googleWebClientId: process.env.NUXT_PUBLIC_GOOGLE_WEB_CLIENT_ID || "",
     },
   },

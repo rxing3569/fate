@@ -1161,6 +1161,28 @@ pre {
   }
 }
 
+@media (min-width: 1024px) {
+  .screen.article-screen,
+  .screen.articles-screen {
+    width: min(100%, 1080px);
+    margin-inline: auto;
+  }
+  .app-main.with-tabs .screen.article-screen,
+  .app-main.with-tabs .screen.articles-screen {
+    margin-inline: auto;
+  }
+  .articles-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(220px, 26%, 280px);
+    align-items: start;
+    gap: 24px;
+    margin-top: 18px;
+  }
+}
+.article-main {
+  min-width: 0;
+}
+
 /* iOS WebKit can corrupt translucent, isolated layers while producing a
    full-page capture. Keep the glass language without GPU backdrop sampling. */
 @supports (-webkit-touch-callout: none) {

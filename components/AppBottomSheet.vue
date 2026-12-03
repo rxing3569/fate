@@ -29,7 +29,7 @@ const focusableSelector = [
 
 function focusSheet() {
   const target = sheet.value?.querySelector<HTMLElement>(focusableSelector) || sheet.value;
-  target?.focus();
+  target?.focus({ preventScroll: true });
 }
 
 function handleDocumentKeydown(event: KeyboardEvent) {
@@ -191,13 +191,13 @@ watch(
       addViewportListeners();
       document.addEventListener("keydown", handleDocumentKeydown);
       await nextTick();
-      focusSheet();
+      if (props.open) focusSheet();
     }
     else {
       resetDrag();
       removeViewportListeners();
       document.removeEventListener("keydown", handleDocumentKeydown);
-      opener?.focus();
+      opener?.focus({ preventScroll: true });
       opener = null;
     }
   },

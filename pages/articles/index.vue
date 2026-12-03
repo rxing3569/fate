@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import defaultCover from "~/assets/images/bg_landscape2.png";
 import {
   ArrowRight,
   BookOpen,
@@ -8,7 +9,7 @@ import {
   X,
 } from "@lucide/vue";
 import Fuse from "fuse.js";
-import { articles } from "~/utils/articles";
+import { articleCategories, articles } from "~/utils/articles";
 
 const route = useRoute();
 const router = useRouter();
@@ -24,15 +25,22 @@ const fuse = new Fuse(articles, {
   keys: [
     { name: "title", weight: 0.38 },
     { name: "seoKeywords", weight: 0.25 },
-    { name: "excerpt", weight: 0.16 },
+    { name: "preview", weight: 0.16 },
     { name: "category", weight: 0.11 },
-    { name: "content", weight: 0.1 },
+    { name: "searchText", weight: 0.1 },
   ],
 });
 
+const activeCategory = computed(() => {
+  const category = String(route.query.category || "");
+  return articleCategories.includes(category) ? category : "";
+});
 const filteredArticles = computed(() => {
   const query = searchQuery.value.trim();
-  return query ? fuse.search(query).map(({ item }) => item) : articles;
+  const matches = query ? fuse.search(query).map(({ item }) => item) : articles;
+  return activeCategory.value
+    ? matches.filter(({ category }) => category === activeCategory.value)
+    : matches;
 });
 const totalPages = computed(() =>
   Math.max(1, Math.ceil(filteredArticles.value.length / pageSize)),
@@ -61,9 +69,10 @@ watch(
 );
 watch(searchQuery, (value) => {
   clearTimeout(searchTimer);
+  const normalized = value.trim();
+  if (normalized === String(route.query.q || "")) return;
   searchTimer = setTimeout(() => {
     const query = { ...route.query };
-    const normalized = value.trim();
     if (normalized) query.q = normalized;
     else delete query.q;
     delete query.page;
@@ -108,88 +117,110 @@ usePageSeo({
   <AppPageLayout title="命理專欄" screen-class="articles-screen">
     <main class="articles-content">
       <ArticleBreadcrumb />
-      <section class="articles-toolbar" aria-label="文章搜尋">
-        <label class="article-search">
-          <Search :size="19" aria-hidden="true" />
-          <span class="sr-only">搜尋命理專欄</span>
-          <input
-            v-model="searchQuery"
-            type="search"
-            placeholder="搜尋文章、主星或命盤主題"
-            autocomplete="off"
-          />
-          <button
-            v-if="searchQuery"
-            type="button"
-            aria-label="清除搜尋"
-            @click="clearSearch"
+      <div class="articles-columns">
+        <div class="article-main">
+          <section class="articles-toolbar" aria-label="文章搜尋">
+            <label class="article-search">
+              <Search :size="19" aria-hidden="true" />
+              <span class="sr-only">搜尋命理專欄</span>
+              <input
+                v-model="searchQuery"
+                type="search"
+                placeholder="搜尋文章、主星或命盤主題"
+                autocomplete="off"
+              />
+              <button
+                v-if="searchQuery"
+                type="button"
+                aria-label="清除搜尋"
+                @click="clearSearch"
+              >
+                <X :size="17" aria-hidden="true" />
+              </button>
+            </label>
+            <p aria-live="polite">
+              <NuxtLink v-if="activeCategory" class="active-category" to="/articles" aria-label="清除分類，查看所有文章">
+                {{ activeCategory }} <X :size="12" aria-hidden="true" />
+              </NuxtLink>
+              <template v-if="searchQuery.trim()">
+                「{{ searchQuery.trim() }}」找到 {{ filteredArticles.length }} 篇文章
+              </template>
+              <template v-else>共 {{ filteredArticles.length }} 篇文章</template>
+            </p>
+          </section>
+          <section v-if="paginatedArticles.length" class="article-list">
+            <NuxtLink
+              v-for="article in paginatedArticles"
+              :key="article.slug"
+              :to="`/articles/${article.slug}`"
+              class="article-card glass"
+            >
+              <img
+                class="article-thumbnail"
+                :src="article.coverThumbnail || article.coverImage || defaultCover"
+                :srcset="article.coverThumbnail && article.coverImage
+                  ? `${article.coverThumbnail} 480w, ${article.coverImage} 1200w`
+                  : undefined"
+                sizes="(min-width: 1024px) 360px, (min-width: 760px) 624px, (min-width: 680px) 644px, calc(100vw - 36px)"
+                width="480"
+                height="252"
+                :alt="article.coverAlt || ''"
+                loading="lazy"
+              />
+              <div class="article-card-body">
+                <small>{{ article.category }}・{{ article.readingTime }}</small>
+                <h2>{{ article.title }}</h2>
+                <p>{{ article.preview }}</p>
+                <footer>
+                  <time :datetime="article.date">{{ article.date }}</time>
+                  <b>閱讀文章 <ArrowRight :size="14" /></b>
+                </footer>
+              </div>
+            </NuxtLink>
+          </section>
+          <section v-else class="article-empty glass">
+            <BookOpen :size="30" aria-hidden="true" />
+            <h2>找不到符合的文章</h2>
+            <p>換一個主星、宮位或主題關鍵字再試試看。</p>
+            <button v-if="searchQuery" type="button" @click="clearSearch">清除搜尋</button>
+            <NuxtLink v-else to="/articles">查看所有文章</NuxtLink>
+          </section>
+          <nav
+            v-if="filteredArticles.length && totalPages > 1"
+            class="article-pagination"
+            aria-label="文章分頁"
           >
-            <X :size="17" aria-hidden="true" />
-          </button>
-        </label>
-        <p aria-live="polite">
-          <template v-if="searchQuery.trim()">
-            「{{ searchQuery.trim() }}」找到 {{ filteredArticles.length }} 篇文章
-          </template>
-          <template v-else>共 {{ filteredArticles.length }} 篇文章</template>
-        </p>
-      </section>
-      <section v-if="paginatedArticles.length" class="article-list">
-        <NuxtLink
-          v-for="article in paginatedArticles"
-          :key="article.slug"
-          :to="`/articles/${article.slug}`"
-          class="article-card glass"
-          ><span class="article-icon"><BookOpen :size="22" /></span>
-          <div>
-            <small>{{ article.category }}・{{ article.readingTime }}</small>
-            <h2>{{ article.title }}</h2>
-            <p>{{ article.excerpt }}</p>
-            <footer>
-              <time :datetime="article.date">{{ article.date }}</time
-              ><b>閱讀文章 <ArrowRight :size="14" /></b>
-            </footer></div
-        ></NuxtLink>
-      </section>
-      <section v-else class="article-empty glass">
-        <BookOpen :size="30" aria-hidden="true" />
-        <h2>找不到符合的文章</h2>
-        <p>換一個主星、宮位或主題關鍵字再試試看。</p>
-        <button type="button" @click="clearSearch">清除搜尋</button>
-      </section>
-      <nav
-        v-if="filteredArticles.length && totalPages > 1"
-        class="article-pagination"
-        aria-label="文章分頁"
-      >
-        <button
-          type="button"
-          :disabled="currentPage === 1"
-          aria-label="上一頁"
-          @click="goToPage(currentPage - 1)"
-        >
-          <ChevronLeft :size="18" aria-hidden="true" />
-        </button>
-        <button
-          v-for="page in pageNumbers"
-          :key="page"
-          type="button"
-          :class="{ active: page === currentPage }"
-          :aria-current="page === currentPage ? 'page' : undefined"
-          :aria-label="`第 ${page} 頁`"
-          @click="goToPage(page)"
-        >
-          {{ page }}
-        </button>
-        <button
-          type="button"
-          :disabled="currentPage === totalPages"
-          aria-label="下一頁"
-          @click="goToPage(currentPage + 1)"
-        >
-          <ChevronRight :size="18" aria-hidden="true" />
-        </button>
-      </nav>
+            <button
+              type="button"
+              :disabled="currentPage === 1"
+              aria-label="上一頁"
+              @click="goToPage(currentPage - 1)"
+            >
+              <ChevronLeft :size="18" aria-hidden="true" />
+            </button>
+            <button
+              v-for="page in pageNumbers"
+              :key="page"
+              type="button"
+              :class="{ active: page === currentPage }"
+              :aria-current="page === currentPage ? 'page' : undefined"
+              :aria-label="`第 ${page} 頁`"
+              @click="goToPage(page)"
+            >
+              {{ page }}
+            </button>
+            <button
+              type="button"
+              :disabled="currentPage === totalPages"
+              aria-label="下一頁"
+              @click="goToPage(currentPage + 1)"
+            >
+              <ChevronRight :size="18" aria-hidden="true" />
+            </button>
+          </nav>
+        </div>
+        <ArticleSidebar :active-category="activeCategory" />
+      </div>
     </main>
   </AppPageLayout>
 </template>
@@ -228,6 +259,9 @@ usePageSeo({
 .article-search input::placeholder {
   color: rgba(36, 87, 90, 0.45);
 }
+.article-search input::-webkit-search-cancel-button {
+  display: none;
+}
 .article-search button {
   display: grid;
   place-items: center;
@@ -242,6 +276,17 @@ usePageSeo({
   color: rgba(36, 87, 90, 0.58);
   font-size: 12px;
 }
+.active-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-end: 7px;
+  color: var(--cinnabar);
+  font-weight: 700;
+}
+.active-category:hover {
+  text-decoration: underline;
+}
 .article-list {
   display: grid;
   gap: 16px;
@@ -249,19 +294,25 @@ usePageSeo({
 }
 .article-card {
   display: grid;
-  grid-template-columns: 48px 1fr;
-  gap: 14px;
-  padding: 22px;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  overflow: hidden;
   border-radius: 25px;
 }
-.article-icon {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 15px;
-  background: rgba(107, 166, 160, 0.14);
-  color: var(--jade);
+.article-thumbnail {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  object-fit: contain;
+  background: #f2f4ee;
+}
+.article-card-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px;
+  overflow-wrap: anywhere;
 }
 .article-card small {
   color: var(--cinnabar);
@@ -274,6 +325,10 @@ usePageSeo({
   line-height: 1.45;
 }
 .article-card p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
   margin: 0;
   color: var(--text-soft);
   font-size: 13px;
@@ -282,7 +337,10 @@ usePageSeo({
 .article-card footer {
   display: flex;
   justify-content: space-between;
-  margin-top: 15px;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 15px;
   color: rgba(36, 87, 90, 0.46);
   font-size: 11px;
 }
@@ -362,14 +420,13 @@ usePageSeo({
   .articles-content {
     padding-inline: 28px;
   }
-  .article-card {
-    padding: 26px;
-  }
   .article-card:hover {
     transform: translateY(-2px);
   }
-  .article-search {
-    max-width: 620px;
+}
+@media (min-width: 1024px) {
+  .article-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

@@ -26,7 +26,7 @@ function unlockBody() {
   if (!import.meta.client || lockCount === 0 || --lockCount > 0) return;
   const style = document.body.style;
   Object.assign(style, previousStyles);
-  window.scrollTo(0, lockedScrollY);
+  window.scrollTo({ left: 0, top: lockedScrollY, behavior: "instant" });
   previousStyles = {};
 }
 

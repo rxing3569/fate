@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 
 const siteUrl = "https://www.fatejyc.com";
 const articleSlugs = (await readdir(resolve("data/articles")))
-  .filter((fileName) => fileName.endsWith(".md"))
-  .map((fileName) => fileName.replace(/\.md$/, ""));
+  .filter((fileName) => fileName.endsWith(".html"))
+  .map((fileName) => fileName.replace(/\.html$/, ""));
 const learningIds = [
   "1",
   "2_1",

@@ -5,6 +5,7 @@ import { trackNextStepEvent } from "~/utils/next-step";
 
 const props = defineProps<{
   heading?: string;
+  inlineIntro?: string;
   source: NextStepSource;
   actions: NextStepAction[];
 }>();
@@ -33,7 +34,25 @@ watch(impressionKey, trackImpressions);
 </script>
 
 <template>
-  <section class="next-step-section" aria-label="下一步建議">
+  <div v-if="inlineIntro" class="next-step-inline">
+    <p>{{ inlineIntro }}</p>
+    <button
+      v-for="action in actions.filter((item) => item.destination !== 'qa')"
+      :key="action.id"
+      type="button"
+      class="next-step-inline-action"
+      @click="openNextStep(action, source)"
+    >{{ action.label }} <ArrowRight :size="15" aria-hidden="true" /></button>
+    <template v-for="action in actions.filter((item) => item.destination === 'qa')" :key="action.id">
+      <p class="next-step-inline-question">「{{ action.questions?.[0] }}」</p>
+      <button
+        type="button"
+        class="next-step-inline-action next-step-inline-action--secondary"
+        @click="openNextStep(action, source)"
+      >{{ action.label }} <ArrowRight :size="15" aria-hidden="true" /></button>
+    </template>
+  </div>
+  <section v-else class="next-step-section" aria-label="下一步建議">
     <div class="next-step-heading">
       <h2>{{ heading || "接下來，你可以這樣探索" }}</h2>
     </div>
@@ -56,6 +75,45 @@ watch(impressionKey, trackImpressions);
 </template>
 
 <style scoped>
+.next-step-inline {
+  margin-top: 28px;
+  padding: clamp(16px, 4vw, 26px);
+  border: 1px solid #ccded5;
+  border-radius: 20px;
+  background: #f2f8f4;
+}
+.next-step-inline p {
+  margin: 0 0 12px;
+}
+.next-step-inline .next-step-inline-question {
+  margin-top: 18px;
+  color: var(--text-soft);
+}
+.next-step-inline-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 16px;
+  border: 1px solid var(--mountain);
+  border-radius: 12px;
+  background: var(--mountain);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.next-step-inline-action--secondary {
+  background: #fff;
+  color: var(--mountain);
+}
+.next-step-inline-action:hover {
+  border-color: #326f69;
+  background: #326f69;
+  color: #fff;
+}
 .next-step-section {
   margin-top: 28px;
   padding: 4px 2px 8px;

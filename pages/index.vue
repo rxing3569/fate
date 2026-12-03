@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ArrowDown, ArrowRight, BookOpen, Newspaper } from "@lucide/vue";
+import defaultCover from "~/assets/images/bg_landscape2.png";
+import { ArrowDown, ArrowRight, BookOpen } from "@lucide/vue";
 import { articles } from "~/utils/articles";
 const { openChartEntry, openReportEntry } = useChartEntryNavigation();
 const featuredArticles = articles.slice(0, 3);
@@ -200,12 +201,21 @@ function scrollToAbout() {
             :to="`/articles/${article.slug}`"
             class="featured-article-card glass"
           >
-            <span class="featured-article-icon">
-              <Newspaper :size="22" aria-hidden="true" />
-            </span>
+            <img
+              class="featured-article-image"
+              :src="article.coverThumbnail || article.coverImage || defaultCover"
+              :srcset="article.coverThumbnail && article.coverImage
+                ? `${article.coverThumbnail} 480w, ${article.coverImage} 1200w`
+                : undefined"
+              sizes="(min-width: 760px) 160px, (min-width: 680px) 584px, (min-width: 600px) calc(100vw - 96px), calc(100vw - 76px)"
+              :alt="article.coverAlt || ''"
+              width="480"
+              height="252"
+              loading="lazy"
+            />
             <small>{{ article.category }}・{{ article.readingTime }}</small>
             <h3>{{ article.title }}</h3>
-            <p>{{ article.excerpt }}</p>
+            <p>{{ article.preview }}</p>
             <footer>
               <time :datetime="article.date">{{ article.date }}</time>
               <b>閱讀文章 <ArrowRight :size="14" /></b>
@@ -525,15 +535,13 @@ function scrollToAbout() {
   border-radius: 24px;
   text-align: left;
 }
-.featured-article-icon {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
+.featured-article-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1200 / 630;
+  object-fit: cover;
   margin-bottom: 13px;
   border-radius: 14px;
-  background: rgba(107, 166, 160, 0.14);
-  color: var(--jade);
 }
 .featured-article-card > small {
   color: var(--cinnabar);
@@ -555,7 +563,7 @@ function scrollToAbout() {
   font-size: 13px;
   line-height: 1.65;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
 }
 .featured-article-card footer {
   display: flex;
